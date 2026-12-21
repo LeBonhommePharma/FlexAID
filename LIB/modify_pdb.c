@@ -71,7 +71,13 @@ void modify_pdb(char* infile, char* outfile, int exclude_het, int remove_water, 
 			strncpy(res,&buffer[17],3);
 			res[3]='\0';
 
-			strncpy(bufnul,&buffer[22],4);
+			// Residue number is a 4-column field. Terminate it before
+			// sscanf; otherwise the conversion reads whatever bytes were
+			// left on the stack and can group atoms into the wrong residue.
+			memset(bufnul, 0, sizeof(bufnul));
+			if(strlen(buffer) >= 26){
+				memcpy(bufnul, &buffer[22], 4);
+			}
 			sscanf(bufnul,"%d",&resnum);
 				
 			// insertion of residue

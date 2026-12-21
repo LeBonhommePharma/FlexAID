@@ -14,6 +14,10 @@ script_dir="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$script_dir/../.." && pwd)"
 binary="${1:-$root/WRK/FlexAID}"
 
+# The search is seeded from the clock unless this is set. Pin the seed
+# that previously aborted during clustering so the run stays reproducible.
+export FLEXAID_SRAND="${FLEXAID_SRAND:-1794617335}"
+
 if [[ ! -x "$binary" ]]; then
   echo "FlexAID binary is not executable: $binary" >&2
   exit 1
