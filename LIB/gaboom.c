@@ -45,7 +45,17 @@ int GA(FA_Global* FA, GB_Global* GB,VC_Global* VC,chromosome** chrom,chromosome*
 	const int INTERVAL = 1; // sleep interval between checking file state
 
 	unsigned int tt = static_cast<unsigned int>(time(0));
-	//tt = (unsigned)1;
+	// A fixed seed keeps a short run reproducible. Unset means wall-clock time.
+	const char* seed_env = getenv("FLEXAID_SRAND");
+	if(seed_env != NULL && seed_env[0] != '\0'){
+		char* seed_end = NULL;
+		unsigned long parsed = strtoul(seed_env, &seed_end, 10);
+		if(seed_end == seed_env || *seed_end != '\0' || parsed > 0xFFFFFFFFUL){
+			fprintf(stderr, "ERROR: FLEXAID_SRAND must be an unsigned 32-bit integer.\n");
+			Terminate(1);
+		}
+		tt = (unsigned int)parsed;
+	}
 	printf("srand=%u\n", tt);
 	srand(tt);
 	RNGType rng(tt);
@@ -106,6 +116,8 @@ int GA(FA_Global* FA, GB_Global* GB,VC_Global* VC,chromosome** chrom,chromosome*
 		fprintf(stderr,"ERROR: memory allocation error for gene_lim.\n");	
 		Terminate(2);
 	}
+	// The tail padding after map is written into the population file.
+	memset((*gene_lim), 0, GB->num_genes*sizeof(genlim));
 	
 	long int at = 0;
     
@@ -1457,7 +1469,8 @@ void crossover(gene *john,gene *mary,int num_genes, int intragenes){
 	*/
 
 	int i,j;
-	int optr,temp;
+	unsigned int optr;
+	int temp;
 	int gen_a,gen_b,aux_gen;
 	int pnt_a,pnt_b,aux_pnt;
 	
@@ -1518,20 +1531,22 @@ void crossover(gene *john,gene *mary,int num_genes, int intragenes){
 	//printf("gen_a=%d\tpnt_a=%d\tgen_b=%d\tpnt_b=%d\n",gen_a,pnt_a,gen_b,pnt_b);
 	
 	for(j=gen_a;j<=gen_b;j++){
-		optr=1;
+		// Gene words are 32 bits. Shifting a signed 1 into the sign
+		// bit is undefined; build the mask in an unsigned word.
+		optr=1u;
 		aux_pnt = (j==gen_a)?pnt_a:(MAX_GEN_LENGTH);
 		for(i=0;i<aux_pnt;i++) optr |= (optr << 1);
-		temp = (john[j].to_int32 & ~optr) | (mary[j].to_int32 &  optr);
-		mary[j].to_int32 = (john[j].to_int32 &  optr) | (mary[j].to_int32 & ~optr);
-		john[j].to_int32 = temp;
+		temp = (int)(((unsigned int)john[j].to_int32 & ~optr) | ((unsigned int)mary[j].to_int32 &  optr));
+		mary[j].to_int32 = (boost::int32_t)(((unsigned int)john[j].to_int32 &  optr) | ((unsigned int)mary[j].to_int32 & ~optr));
+		john[j].to_int32 = (boost::int32_t)temp;
 	}
 
 	if(pnt_b > 0){
-		optr=1;
+		optr=1u;
 		for(i=0;i<pnt_b-1;i++) optr |= (optr << 1);
-		temp = (john[gen_b].to_int32 & ~optr) | (mary[gen_b].to_int32 &  optr);
-		mary[gen_b].to_int32 = (john[gen_b].to_int32 &  optr) | (mary[gen_b].to_int32 & ~optr);
-		john[gen_b].to_int32 = temp;
+		temp = (int)(((unsigned int)john[gen_b].to_int32 & ~optr) | ((unsigned int)mary[gen_b].to_int32 &  optr));
+		mary[gen_b].to_int32 = (boost::int32_t)(((unsigned int)john[gen_b].to_int32 &  optr) | ((unsigned int)mary[gen_b].to_int32 & ~optr));
+		john[gen_b].to_int32 = (boost::int32_t)temp;
 	}
 
 	/*

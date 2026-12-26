@@ -241,6 +241,12 @@ RESTART:
 	// get starting vertex from seed or calc new vertex
     
 	get_firstvert(VC->seed, cont, &planeA, &planeB, &planeC, NC, atomzero);
+
+	// A failed search leaves a plane index at -1. cont[-1] is the byte
+	// just before this buffer, which is the preceding heap chunk header.
+	if(planeA < 0 || planeB < 0 || planeC < 0){
+		return(-1);
+	}
     
 	solve_3x3(cont[planeA].Ai, cont[planeB].Ai, cont[planeC].Ai, temppt);
     
@@ -268,7 +274,9 @@ RESTART:
     
 	while(1) {
 		// get next unfinished vector = startedge
-		while((VC->vedge[startedge].endpt >= 0) && ((edgenum-startedge) > 0)) {
+		// Test the index first. The slot just past the last edge is
+		// never written, so its endpt must not be read.
+		while((startedge < edgenum) && (VC->vedge[startedge].endpt >= 0)) {
 			++startedge;
 		}
 		if((edgenum-startedge) <= 0) {
@@ -541,6 +549,9 @@ void get_firstvert(const int* seed,const plane* cont, int *planeA, int *planeB, 
 				*planeA = cai;
 			}
 		}
+		if(*planeA < 0){
+			return;
+		}
         
 		ptA[0] = 0.0;
 		ptA[1] = 0.0;
@@ -568,6 +579,9 @@ void get_firstvert(const int* seed,const plane* cont, int *planeA, int *planeB, 
 					}
 				}
 			}
+		}
+		if(*planeB < 0){
+			return;
 		}
         
 		// recalc vector normal to planes A and B

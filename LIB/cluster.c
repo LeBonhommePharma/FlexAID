@@ -19,7 +19,7 @@ void cluster(FA_Global* FA, GB_Global* GB, VC_Global* VC, chromosome* chrom, gen
 	int num_of_clusters = 0;
 	int n_unclus = 0;
 
-	char sufix[10];
+	char sufix[16];
 	char remark[MAX_REMARK];
 	char tmpremark[MAX_REMARK];
 
@@ -253,7 +253,7 @@ void cluster(FA_Global* FA, GB_Global* GB, VC_Global* VC, chromosome* chrom, gen
 		}
 		sprintf(tmpremark,"REMARK inputs: %s & %s\n",dockinp,gainp);
 		strcat(remark,tmpremark);
-		sprintf(sufix,"_%d.pdb",j);
+		snprintf(sufix, sizeof(sufix), "_%d.pdb", j);
 		strcpy(tmp_end_strfile,end_strfile);
 		strcat(tmp_end_strfile,sufix);
 		//printf("filename=<%s>\n",tmp_end_strfile);

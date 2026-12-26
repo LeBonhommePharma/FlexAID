@@ -61,3 +61,32 @@ jobs:
 
       - name: Smoke test
         run: bash ci/smoke/run.sh
+
+  asan:
+    name: asan-smoke (ubuntu-latest)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y libboost-dev
+
+      - name: Build with AddressSanitizer
+        run: |
+          set -euo pipefail
+          make -C BIN -f Makefile.Linux64 -j"$(nproc)" \
+            CXX="g++" \
+            BOOST_INCLUDES=/usr/include \
+            CXXFLAGS="-Wall -g -O1 -fno-omit-frame-pointer -fsanitize=address -fno-sanitize-recover=address" \
+            LDFLAGS="-fsanitize=address"
+          test -x WRK/FlexAID
+
+      - name: Smoke test
+        run: |
+          set -euo pipefail
+          # Leaks are pre-existing and are not the docking abort.
+          export ASAN_OPTIONS="halt_on_error=1:detect_leaks=0:abort_on_error=1"
+          bash ci/smoke/run.sh
